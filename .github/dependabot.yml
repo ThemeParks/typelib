@@ -1,0 +1,13 @@
+# Workflow actions are pinned to commit SHAs, with the tag in a trailing
+# comment. Dependabot keeps the pins current: one grouped PR a week that bumps
+# each SHA and its comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
