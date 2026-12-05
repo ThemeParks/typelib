@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
 
+# Least privilege for the workflow token. A job that needs more asks for it
+# in its own permissions block.
+permissions:
+  contents: read
+
 jobs:
   release:
     name: Publish to npm and JSR
@@ -16,9 +21,27 @@ jobs:
       id-token: write
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # Full history: the on-main check below needs the ancestry.
+          fetch-depth: 0
 
-      - uses: actions/setup-node@v5
+      # A tag can be pushed on any commit, reviewed or not. Only a commit that
+      # is already on main may be published, so the check runs before anything
+      # is installed. HEAD is the tagged commit; the checkout above fetched the
+      # full history, and main is fetched again by name so the comparison does
+      # not depend on which refs that checkout happened to bring.
+      - name: Tagged commit must be on main
+        run: |
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          COMMIT=$(git rev-parse HEAD)
+          if ! git merge-base --is-ancestor "$COMMIT" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at $COMMIT, which is not on main. Merge it first, then tag the merged commit."
+            exit 1
+          fi
+          echo "$GITHUB_REF_NAME ($COMMIT) is on main"
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
@@ -118,6 +141,6 @@ jobs:
           echo "::error::registries out of step after publishing $VERSION — npm=$npm_ok jsr=$jsr_ok"
           exit 1
 
-      - uses: softprops/action-gh-release@v3
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           generate_release_notes: true
