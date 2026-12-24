@@ -6,6 +6,32 @@ TypeScript definition system for ThemeParks.wiki
 
 `@themeparks/typelib` is a TypeScript types package that generates types from JSON schemas and provides runtime type validation. It is designed for the internal ThemeParks.wiki systems and generating client libraries. You likely do not want to interact with this library directly.
 
+## Purchases on a schedule entry (2.1.0)
+
+`ScheduleEntry` has an optional `purchases` array, for things a park sells by
+date. The API already returned it; the type did not have it.
+
+```ts
+import type { ScheduleEntry } from '@themeparks/typelib';
+
+const today: ScheduleEntry = {
+    date: '2026-07-14',
+    type: 'OPERATING',
+    openingTime: '2026-07-14T10:00:00+02:00',
+    closingTime: '2026-07-14T18:00:00+02:00',
+    purchases: [{
+        type: 'PACKAGE',
+        id: 'express_all_rides',
+        name: 'Express Pass: All Rides',
+        price: { amount: 8000, currency: 'EUR' },
+        available: true,
+    }],
+};
+```
+
+`amount` is in the lowest denomination, so 8000 is €80.00. Existing code needs
+no change.
+
 ## Upgrading to 2.0.0
 
 Four queue fields became nullable, because the API has always been able to

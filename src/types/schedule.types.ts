@@ -1,5 +1,7 @@
 // THIS FILE IS GENERATED - DO NOT EDIT DIRECTLY
 
+import { PriceData } from './pricedata.types.js';
+
 /** Types of schedule entries for parks */
 export enum ScheduleTypeEnum {
     "OPERATING" = 'OPERATING',
@@ -30,6 +32,49 @@ export function StringToScheduleType(value: string): ScheduleTypeEnum {
     throw new Error('Unknown ScheduleType value: ' + value);
 }
 
+/** Types of purchase on a schedule entry. ADMISSION is park entry, PACKAGE is one price covering several attractions, ATTRACTION is a price for a single attraction */
+export enum SchedulePriceTypeEnum {
+    "ADMISSION" = 'ADMISSION',
+    "PACKAGE" = 'PACKAGE',
+    "ATTRACTION" = 'ATTRACTION',
+}
+
+/** Types of purchase on a schedule entry. ADMISSION is park entry, PACKAGE is one price covering several attractions, ATTRACTION is a price for a single attraction */
+export type SchedulePriceType = keyof typeof SchedulePriceTypeEnum;
+
+/** Convert a string to a {@link SchedulePriceTypeEnum} value (case-insensitive) */
+export function StringToSchedulePriceType(value: string): SchedulePriceTypeEnum {
+    const lowerValue = value.toLowerCase();
+    switch (lowerValue) {
+        case 'admission':
+            return SchedulePriceTypeEnum.ADMISSION;
+        case 'package':
+            return SchedulePriceTypeEnum.PACKAGE;
+        case 'attraction':
+            return SchedulePriceTypeEnum.ATTRACTION;
+    }
+    throw new Error('Unknown SchedulePriceType value: ' + value);
+}
+
+/** Something sold for the date of a schedule entry e.g. a queue-skipping package */
+export type SchedulePriceObject = {
+    
+    /** Type of purchase e.g. PACKAGE, ATTRACTION, etc. */
+    type: SchedulePriceType;
+    
+    /** Identifier of the purchase. Keep it the same from day to day */
+    id: string;
+    
+    /** Name of the purchase, as the park sells it */
+    name: string;
+    
+    /** Price of the purchase on this date */
+    price: PriceData;
+    
+    /** Whether the purchase can currently be bought. false when it is sold out or no longer on sale */
+    available?: boolean;
+}
+
 /** Represents a single schedule entry */
 export type ScheduleEntry = {
     
@@ -47,6 +92,9 @@ export type ScheduleEntry = {
     
     /** Closing time for this schedule entry */
     closingTime: string;
+    
+    /** What is on sale for this date. Only the dates a park publishes prices for carry it */
+    purchases?: SchedulePriceObject[];
 }
 
 /** Represents the schedule for a specific park entity */
@@ -73,6 +121,49 @@ registerTypeSchema("ScheduleType", {
     "INFO"
   ],
   "description": "Types of schedule entries for parks"
+});
+
+registerTypeSchema("SchedulePriceType", {
+  "type": "string",
+  "enum": [
+    "ADMISSION",
+    "PACKAGE",
+    "ATTRACTION"
+  ],
+  "description": "Types of purchase on a schedule entry. ADMISSION is park entry, PACKAGE is one price covering several attractions, ATTRACTION is a price for a single attraction"
+});
+
+registerTypeSchema("SchedulePriceObject", {
+  "type": "object",
+  "required": [
+    "type",
+    "id",
+    "name",
+    "price"
+  ],
+  "properties": {
+    "type": {
+      "$ref": "#/properties/SchedulePriceType",
+      "description": "Type of purchase e.g. PACKAGE, ATTRACTION, etc."
+    },
+    "id": {
+      "type": "string",
+      "description": "Identifier of the purchase. Keep it the same from day to day"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the purchase, as the park sells it"
+    },
+    "price": {
+      "$ref": "#/properties/PriceData",
+      "description": "Price of the purchase on this date"
+    },
+    "available": {
+      "type": "boolean",
+      "description": "Whether the purchase can currently be bought. false when it is sold out or no longer on sale"
+    }
+  },
+  "description": "Something sold for the date of a schedule entry e.g. a queue-skipping package"
 });
 
 registerTypeSchema("ScheduleEntry", {
@@ -109,6 +200,13 @@ registerTypeSchema("ScheduleEntry", {
       "format": "date-time",
       "description": "Closing time for this schedule entry",
       "example": "1992-04-12T17:00:00-07:00"
+    },
+    "purchases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/properties/SchedulePriceObject"
+      },
+      "description": "What is on sale for this date. Only the dates a park publishes prices for carry it"
     }
   },
   "description": "Represents a single schedule entry"
