@@ -111,22 +111,26 @@ jobs:
       # is unset under trusted publishing, and this step must not be the one
       # that trips over its own auth config.
       #
-      # Polled rather than slept, because both registries sit behind a CDN and
-      # a new version takes an unpredictable few seconds to be readable.
+      # Polled rather than slept, because npm processes a new version after it
+      # accepts the publish. On 2.1.0 the version was listed after about four
+      # minutes and its tarball could be downloaded after about eight, so the
+      # check asks for the tarball too and waits up to 15 minutes.
       - name: Both registries must serve this version
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
 
           has_npm() {
-            curl -fsSL "https://registry.npmjs.org/@themeparks%2ftypelib" \
-              | jq -e --arg v "$VERSION" '.versions | has($v)' >/dev/null
+            local tarball
+            tarball=$(curl -fsSL --max-time 30 "https://registry.npmjs.org/@themeparks%2ftypelib" \
+              | jq -er --arg v "$VERSION" '.versions[$v].dist.tarball // empty') || return 1
+            curl -fsSL --max-time 30 -o /dev/null "$tarball"
           }
           has_jsr() {
-            curl -fsSL "https://jsr.io/@themeparks/typelib/meta.json" \
+            curl -fsSL --max-time 30 "https://jsr.io/@themeparks/typelib/meta.json" \
               | jq -e --arg v "$VERSION" '.versions | has($v)' >/dev/null
           }
 
-          for attempt in $(seq 1 10); do
+          for attempt in $(seq 1 60); do
             npm_ok=false; jsr_ok=false
             has_npm && npm_ok=true
             has_jsr && jsr_ok=true
